@@ -337,6 +337,7 @@
 
 <script>
 const CONFIG_KEY = "leanTrackerGoogleScriptUrl";
+const DEFAULT_SCRIPT_URL="https://script.google.com/macros/s/AKfycbzTkTUgHrnLb2DGq4MOyKSAMqW_W-cD0nifvVetg6CdYm9Sj6POS6ev2agVCGC6kL61uA/exec";
 let entriesCache = [];
 
 const ids = ["date","weight","waist","sleep","walk","steps","workout","workoutType","water","protein","meal1","meal2","notes"];
@@ -504,7 +505,7 @@ document.getElementById("trackerForm").addEventListener("submit", (e) => {
   saveEntry();
 });
 
-document.getElementById("scriptUrl").value = localStorage.getItem(CONFIG_KEY) || "";
+document.getElementById("scriptUrl").value = localStorage.getItem(CONFIG_KEY) || DEFAULT_SCRIPT_URL;;
 setForm();
 if (getScriptUrl()) loadEntries();
 </script>
