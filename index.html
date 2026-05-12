@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lean Body Tracker</title>
+  <style>
+    :root {
+      --bg: #f6f6f7;
+      --card: #fff;
+      --text: #171717;
+      --muted: #666;
+      --border: #ddd;
+      --accent: #111;
+      --good: #0f7b3f;
+      --bad: #b00020;
+      --warn: #9a6400;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header, main {
+      max-width: 1150px;
+      margin: auto;
+      padding: 18px;
+    }
+    header { padding-top: 30px; }
+    h1 {
+      margin: 0;
+      font-size: 32px;
+      letter-spacing: -0.045em;
+    }
+    h2 { margin-top: 0; }
+    .subtitle {
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.04);
+    }
+    .span-5 { grid-column: span 5; }
+    .span-7 { grid-column: span 7; }
+    .span-12 { grid-column: span 12; }
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font: inherit;
+      background: white;
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-weight: 800;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+    }
+    button.secondary {
+      background: white;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger { background: var(--bad); }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .metric {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: #fafafa;
+    }
+    .metric small {
+      color: var(--muted);
+      display: block;
+      margin-bottom: 5px;
+    }
+    .metric strong { font-size: 22px; }
+    .status {
+      margin-top: 10px;
+      font-weight: 750;
+      min-height: 22px;
+    }
+    .success { color: var(--good); }
+    .error { color: var(--bad); }
+    .warning { color: var(--warn); }
+    .muted { color: var(--muted); }
+    .pill {
+      display: inline-block;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      margin: 4px 4px 0 0;
+      font-size: 13px;
+      background: #fafafa;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+    td.notes {
+      white-space: normal;
+      min-width: 220px;
+    }
+    th { background: #fafafa; font-size: 13px; }
+    .config {
+      background: #fffdf5;
+      border-color: #eadfb8;
+    }
+    code {
+      background: #f0f0f0;
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+    @media (max-width: 880px) {
+      .span-5, .span-7 { grid-column: span 12; }
+      .summary { grid-template-columns: repeat(2, 1fr); }
+      .row { grid-template-columns: 1fr; }
+      table { font-size: 12px; }
+      th, td { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lean Body Tracker</h1>
+    <div class="subtitle">GitHub-hosted tracker connected to Google Sheets. Use the same app link from any device.</div>
+  </header>
+
+  <main>
+    <section class="grid">
+      <div class="card config span-12">
+        <h2>Google Sheets Connection</h2>
+        <p class="muted">Paste your Google Apps Script Web App URL below. This is saved only in your browser.</p>
+        <label for="scriptUrl">Apps Script Web App URL</label>
+        <input id="scriptUrl" placeholder="https://script.google.com/macros/s/XXXXX/exec">
+        <div class="buttons">
+          <button type="button" id="saveConfig">Save Connection</button>
+          <button type="button" class="secondary" id="testConnection">Test + Load Entries</button>
+        </div>
+        <div class="status" id="configStatus"></div>
+      </div>
+
+      <div class="card span-5">
+        <h2>Today’s Entry</h2>
+        <form id="trackerForm">
+          <div class="row">
+            <div>
+              <label for="date">Date</label>
+              <input type="date" id="date" required>
+            </div>
+            <div>
+              <label for="weight">Weight</label>
+              <input type="number" id="weight" step="0.1" placeholder="e.g. 180.5">
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="waist">Waist at belly button</label>
+              <input type="number" id="waist" step="0.1" placeholder="e.g. 36.5">
+            </div>
+            <div>
+              <label for="sleep">Sleep hours</label>
+              <input type="number" id="sleep" step="0.1" placeholder="e.g. 7.5">
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="walk">Walk minutes</label>
+              <input type="number" id="walk" step="1" placeholder="e.g. 60">
+            </div>
+            <div>
+              <label for="steps">Steps</label>
+              <input type="number" id="steps" step="1" placeholder="e.g. 8500">
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="workout">Workout done?</label>
+              <select id="workout">
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+                <option value="Recovery">Recovery</option>
+              </select>
+            </div>
+            <div>
+              <label for="workoutType">Workout type</label>
+              <select id="workoutType">
+                <option value="Lower Body + Core">Lower Body + Core</option>
+                <option value="Upper Body">Upper Body</option>
+                <option value="Fat Burn Circuit">Fat Burn Circuit</option>
+                <option value="Full Body">Full Body</option>
+                <option value="Easy Walk / Recovery">Easy Walk / Recovery</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="water">Water liters</label>
+              <input type="number" id="water" step="0.1" placeholder="e.g. 3">
+            </div>
+            <div>
+              <label for="protein">Protein grams</label>
+              <input type="number" id="protein" step="1" placeholder="e.g. 90">
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="meal1">Meal 1 time</label>
+              <input type="time" id="meal1" value="09:00">
+            </div>
+            <div>
+              <label for="meal2">Meal 2 time</label>
+              <input type="time" id="meal2" value="18:30">
+            </div>
+          </div>
+
+          <label for="notes">Notes</label>
+          <textarea id="notes" placeholder="Energy, hunger, cravings, soreness, meals, wins..."></textarea>
+
+          <div class="buttons">
+            <button type="submit" id="saveEntry">Save to Google Sheets</button>
+            <button type="button" class="secondary" id="clearForm">Clear Form</button>
+          </div>
+          <div class="status" id="entryStatus"></div>
+        </form>
+      </div>
+
+      <div class="card span-7">
+        <h2>Progress Summary</h2>
+        <div class="summary">
+          <div class="metric"><small>Entries</small><strong id="entriesCount">0</strong></div>
+          <div class="metric"><small>Latest Weight</small><strong id="latestWeight">—</strong></div>
+          <div class="metric"><small>Latest Waist</small><strong id="latestWaist">—</strong></div>
+          <div class="metric"><small>Workout Streak</small><strong id="streak">0</strong></div>
+        </div>
+
+        <h3>Daily Targets</h3>
+        <div>
+          <span class="pill">Walk: 50–60 min</span>
+          <span class="pill">Water: 2.5–3.5 L</span>
+          <span class="pill">Protein: 70–100g</span>
+          <span class="pill">Sleep: 7–8 hrs</span>
+          <span class="pill">Strength: 20–30 min</span>
+        </div>
+
+        <h3>Best Daily Timing</h3>
+        <table>
+          <tbody>
+            <tr><th>6:30 AM</th><td>Water, bathroom, optional coffee/tea</td></tr>
+            <tr><th>7:00 AM</th><td>50–60 min brisk walk</td></tr>
+            <tr><th>8:10 AM</th><td>20–30 min workout</td></tr>
+            <tr><th>9:00 AM</th><td>Meal 1, protein-heavy</td></tr>
+            <tr><th>1:00 PM</th><td>Optional snack only if hungry</td></tr>
+            <tr><th>6:30 PM</th><td>Meal 2, balanced plate</td></tr>
+            <tr><th>10:30 PM</th><td>Sleep target</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card span-12">
+        <h2>Saved Entries from Google Sheets</h2>
+        <div class="buttons">
+          <button type="button" id="loadEntries">Refresh Entries</button>
+          <button type="button" class="secondary" id="downloadCsv">Download CSV</button>
+        </div>
+        <p class="muted">Rows are stored in your Google Sheet. Editing an existing date in the app will update that date’s row.</p>
+        <div style="overflow-x:auto;">
+          <table id="entriesTable">
+            <thead>
+              <tr>
+                <th>Date</th><th>Weight</th><th>Waist</th><th>Walk</th><th>Steps</th>
+                <th>Workout</th><th>Water</th><th>Protein</th><th>Sleep</th><th>Meals</th><th>Notes</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+const CONFIG_KEY = "leanTrackerGoogleScriptUrl";
+let entriesCache = [];
+
+const ids = ["date","weight","waist","sleep","walk","steps","workout","workoutType","water","protein","meal1","meal2","notes"];
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getScriptUrl() {
+  return document.getElementById("scriptUrl").value.trim();
+}
+
+function setStatus(id, message, cls = "success") {
+  const el = document.getElementById(id);
+  el.className = "status " + cls;
+  el.textContent = message;
+}
+
+function getEntryFromForm() {
+  const entry = {};
+  ids.forEach(id => entry[id] = document.getElementById(id).value);
+  return entry;
+}
+
+function setForm(entry = {}) {
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (id === "date") el.value = entry[id] || todayIso();
+    else if (id === "meal1") el.value = entry[id] || "09:00";
+    else if (id === "meal2") el.value = entry[id] || "18:30";
+    else if (id === "workout") el.value = entry[id] || "Yes";
+    else if (id === "workoutType") el.value = entry[id] || "Lower Body + Core";
+    else el.value = entry[id] || "";
+  });
+}
+
+async function api(action, payload = {}) {
+  const scriptUrl = getScriptUrl();
+  if (!scriptUrl) throw new Error("Add your Apps Script Web App URL first.");
+
+  const response = await fetch(scriptUrl, {
+    method: "POST",
+    mode: "cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, ...payload })
+  });
+
+  const text = await response.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    throw new Error("Could not read response from Apps Script. Check deployment permissions.");
+  }
+
+  if (!data.ok) throw new Error(data.error || "Unknown Apps Script error.");
+  return data;
+}
+
+async function saveEntry() {
+  const entry = getEntryFromForm();
+  const button = document.getElementById("saveEntry");
+  button.disabled = true;
+  setStatus("entryStatus", "Saving...", "warning");
+  try {
+    await api("upsert", { entry });
+    setStatus("entryStatus", "Saved to Google Sheets.", "success");
+    await loadEntries();
+  } catch (err) {
+    setStatus("entryStatus", err.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadEntries() {
+  setStatus("configStatus", "Loading entries...", "warning");
+  try {
+    const data = await api("list");
+    entriesCache = data.entries || [];
+    render(entriesCache);
+    setStatus("configStatus", "Connected. Entries loaded.", "success");
+  } catch (err) {
+    setStatus("configStatus", err.message, "error");
+  }
+}
+
+function render(entries) {
+  entries = [...entries].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const tbody = document.querySelector("#entriesTable tbody");
+  tbody.innerHTML = "";
+
+  for (const e of entries) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${esc(e.date)}</td>
+      <td>${esc(e.weight)}</td>
+      <td>${esc(e.waist)}</td>
+      <td>${esc(e.walk)} min</td>
+      <td>${esc(e.steps)}</td>
+      <td>${esc(e.workout)}<br><small>${esc(e.workoutType)}</small></td>
+      <td>${esc(e.water)} L</td>
+      <td>${esc(e.protein)}g</td>
+      <td>${esc(e.sleep)}h</td>
+      <td>${esc(e.meal1)} / ${esc(e.meal2)}</td>
+      <td class="notes">${esc(e.notes)}</td>
+    `;
+    tr.addEventListener("click", () => setForm(e));
+    tbody.appendChild(tr);
+  }
+
+  document.getElementById("entriesCount").textContent = entries.length;
+  const latestWithWeight = entries.find(e => e.weight);
+  const latestWithWaist = entries.find(e => e.waist);
+  document.getElementById("latestWeight").textContent = latestWithWeight ? latestWithWeight.weight : "—";
+  document.getElementById("latestWaist").textContent = latestWithWaist ? latestWithWaist.waist : "—";
+  document.getElementById("streak").textContent = calculateWorkoutStreak(entries);
+}
+
+function calculateWorkoutStreak(entries) {
+  const byDate = Object.fromEntries(entries.map(e => [e.date, e]));
+  let streak = 0;
+  let d = new Date(todayIso() + "T00:00:00");
+  while (true) {
+    const key = d.toISOString().slice(0, 10);
+    const entry = byDate[key];
+    if (!entry || entry.workout === "No") break;
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+function esc(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+}
+
+function downloadCsv() {
+  const headers = ["date","weight","waist","walk","steps","workout","workoutType","water","protein","sleep","meal1","meal2","notes"];
+  const rows = entriesCache.map(e => headers.map(h => `"${String(e[h] ?? "").replaceAll('"', '""')}"`).join(","));
+  const csv = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "lean-body-tracker.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("saveConfig").addEventListener("click", () => {
+  localStorage.setItem(CONFIG_KEY, getScriptUrl());
+  setStatus("configStatus", "Connection saved in this browser.", "success");
+});
+
+document.getElementById("testConnection").addEventListener("click", loadEntries);
+document.getElementById("loadEntries").addEventListener("click", loadEntries);
+document.getElementById("downloadCsv").addEventListener("click", downloadCsv);
+document.getElementById("clearForm").addEventListener("click", () => setForm());
+document.getElementById("trackerForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  saveEntry();
+});
+
+document.getElementById("scriptUrl").value = localStorage.getItem(CONFIG_KEY) || "";
+setForm();
+if (getScriptUrl()) loadEntries();
+</script>
+</body>
+</html>
