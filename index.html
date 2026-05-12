@@ -161,6 +161,14 @@
       padding: 2px 5px;
       border-radius: 6px;
     }
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 20px;
+    }
+    details:not([open]) {
+      padding-bottom: 18px;
+    }
     @media (max-width: 880px) {
       .span-5, .span-7 { grid-column: span 12; }
       .summary { grid-template-columns: repeat(2, 1fr); }
@@ -178,8 +186,8 @@
 
   <main>
     <section class="grid">
-      <div class="card config span-12">
-        <h2>Google Sheets Connection</h2>
+      <details class="card config span-12">
+        <summary>Google Sheets Connection</summary>
         <p class="muted">Paste your Google Apps Script Web App URL below. This is saved only in your browser.</p>
         <label for="scriptUrl">Apps Script Web App URL</label>
         <input id="scriptUrl" placeholder="https://script.google.com/macros/s/XXXXX/exec">
@@ -188,7 +196,7 @@
           <button type="button" class="secondary" id="testConnection">Test + Load Entries</button>
         </div>
         <div class="status" id="configStatus"></div>
-      </div>
+      </details>
 
       <div class="card span-5">
         <h2>Today’s Entry</h2>
